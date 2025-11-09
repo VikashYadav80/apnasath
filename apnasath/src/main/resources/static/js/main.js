@@ -129,10 +129,20 @@ async function apiCall(endpoint, method = 'GET', data = null) {
     
     try {
         const response = await fetch(`${API_BASE_URL}${endpoint}`, options);
-        const responseData = await response.json();
+        
+        // Check if response has content
+        const contentType = response.headers.get('content-type');
+        let responseData = null;
+        
+        if (contentType && contentType.includes('application/json')) {
+            const text = await response.text();
+            if (text) {
+                responseData = JSON.parse(text);
+            }
+        }
         
         if (!response.ok) {
-            throw new Error(responseData.message || 'Something went wrong!');
+            throw new Error(responseData?.message || `HTTP error! status: ${response.status}`);
         }
         
         return responseData;
@@ -150,39 +160,62 @@ async function handleLogin(event) {
     const email = document.getElementById('loginEmail').value;
     const password = document.getElementById('loginPassword').value;
     
-    const loginData = {
-        emailOrPhone: email,
-        password: password
-    };
+    console.log('Login attempt:', email);
     
     try {
         setLoading(button, true);
         
-        const response = await apiCall('/auth/login', 'POST', loginData);
+        const response = await fetch(`${API_BASE_URL}/auth/login`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                emailOrPhone: email,
+                password: password
+            })
+        });
         
-        // Save token and user data
-        localStorage.setItem(STORAGE_KEYS.TOKEN, response.token);
-        localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify({
-            id: response.userId,
-            name: response.name,
-            email: response.email,
-            phone: response.phone || '',
-            flatNumber: response.flatNumber || '',
-            role: response.role,
-            verificationStatus: response.verificationStatus,
-            societyId: response.societyId
-        }));
+        console.log('Response status:', response.status);
         
-        showAlert('Login successful! Welcome back!', 'success');
-        closeModal('loginModal');
+        // Get response text first
+        const responseText = await response.text();
+        console.log('Response text:', responseText);
         
-        // Redirect to dashboard after 1 second
-        setTimeout(() => {
-            window.location.href = 'dashboard.html';
-        }, 1000);
+        // Parse JSON
+        let data = null;
+        if (responseText) {
+            data = JSON.parse(responseText);
+        }
+        
+        if (response.ok && data) {
+            // Save token and user data
+            localStorage.setItem(STORAGE_KEYS.TOKEN, data.token);
+            localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify({
+                id: data.userId,
+                name: data.name,
+                email: data.email,
+                phone: data.phone || '',
+                flatNumber: data.flatNumber || '',
+                role: data.role,
+                verificationStatus: data.verificationStatus,
+                societyId: data.societyId
+            }));
+            
+            showAlert('Login successful! Welcome back!', 'success');
+            closeModal('loginModal');
+            
+            // Redirect to dashboard after 1 second
+            setTimeout(() => {
+                window.location.href = 'dashboard.html';
+            }, 1000);
+        } else {
+            showAlert(data?.message || 'Login failed. Please check your credentials.', 'error');
+        }
         
     } catch (error) {
-        showAlert(error.message || 'Login failed. Please check your credentials.', 'error');
+        console.error('Login error:', error);
+        showAlert(error.message || 'Login failed. Please try again.', 'error');
     } finally {
         setLoading(button, false);
     }

@@ -97,20 +97,37 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest request) {
-        // Authenticate user
-        authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(
-                        request.getEmailOrPhone(),
-                        request.getPassword()));
-
-        // Find user
+        System.out.println("🔵 Login attempt for: " + request.getEmailOrPhone());
+        
+        // Find user first to check if exists
         User user = userRepository.findByEmail(request.getEmailOrPhone())
                 .or(() -> userRepository.findByPhone(request.getEmailOrPhone()))
-                .orElseThrow(() -> new RuntimeException("User not found"));
-
+                .orElseThrow(() -> {
+                    System.out.println("❌ User not found: " + request.getEmailOrPhone());
+                    return new RuntimeException("User not found with this email/phone");
+                });
+        
+        System.out.println("✅ User found: " + user.getEmail());
+        System.out.println("🔍 User password (encoded): " + user.getPassword());
+        System.out.println("🔍 User is active: " + user.getIsActive());
+        
         // Check if user is active
         if (!user.getIsActive()) {
+            System.out.println("❌ Account is deactivated");
             throw new RuntimeException("Account is deactivated");
+        }
+        
+        // Authenticate user
+        try {
+            System.out.println("🔐 Attempting authentication...");
+            authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(
+                            request.getEmailOrPhone(),
+                            request.getPassword()));
+            System.out.println("✅ Authentication successful");
+        } catch (Exception e) {
+            System.out.println("❌ Authentication failed: " + e.getMessage());
+            throw new RuntimeException("Invalid email/phone or password");
         }
 
         // Generate JWT token
