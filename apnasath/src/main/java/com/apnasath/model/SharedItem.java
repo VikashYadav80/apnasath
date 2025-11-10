@@ -31,6 +31,19 @@ public class SharedItem {
     @Column(nullable = false)
     private ItemStatus status = ItemStatus.AVAILABLE;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "item_condition")
+    private ItemCondition condition;
+
+    @Column(name = "price")
+    private Double price;
+
+    @Column(name = "contact_number")
+    private String contactNumber;
+
+    @Column(name = "is_for_sale")
+    private Boolean isForSale = true;
+
     @Column(name = "available_from")
     private LocalDateTime availableFrom;
 
@@ -85,6 +98,14 @@ public class SharedItem {
         DELETED
     }
 
+    public enum ItemCondition {
+        NEW,              // Bilkul naya
+        LIKE_NEW,         // Ekdum naye jaisa
+        GOOD,             // Achchi condition
+        FAIR,             // Thik-thaak
+        USED              // Use kiya hua
+    }
+
     // Constructors
     public SharedItem() {
     }
@@ -128,6 +149,38 @@ public class SharedItem {
 
     public void setStatus(ItemStatus status) {
         this.status = status;
+    }
+
+    public ItemCondition getCondition() {
+        return condition;
+    }
+
+    public void setCondition(ItemCondition condition) {
+        this.condition = condition;
+    }
+
+    public Double getPrice() {
+        return price;
+    }
+
+    public void setPrice(Double price) {
+        this.price = price;
+    }
+
+    public String getContactNumber() {
+        return contactNumber;
+    }
+
+    public void setContactNumber(String contactNumber) {
+        this.contactNumber = contactNumber;
+    }
+
+    public Boolean getIsForSale() {
+        return isForSale;
+    }
+
+    public void setIsForSale(Boolean isForSale) {
+        this.isForSale = isForSale;
     }
 
     public LocalDateTime getAvailableFrom() {

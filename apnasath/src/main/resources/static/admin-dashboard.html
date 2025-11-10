@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - CommunityConnect</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/admin.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Admin Dashboard Navigation -->
+    <nav class="dashboard-nav admin-nav">
+        <div class="nav-brand">
+            <i class="fas fa-shield-alt"></i>
+            <span>Admin Dashboard</span>
+        </div>
+        <div class="nav-user">
+            <span id="adminName">Loading...</span>
+            <span class="admin-badge">ADMIN</span>
+            <button class="btn btn-sm btn-outline" onclick="logout()">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </button>
+        </div>
+    </nav>
+
+    <div class="dashboard-container">
+        <!-- Admin Sidebar -->
+        <aside class="sidebar admin-sidebar">
+            <div class="sidebar-menu">
+                <a href="#" class="menu-item active" onclick="showAdminSection('overview')">
+                    <i class="fas fa-th-large"></i>
+                    <span>Overview</span>
+                </a>
+                <a href="#" class="menu-item" onclick="showAdminSection('pending-verifications')">
+                    <i class="fas fa-user-check"></i>
+                    <span>Pending Verifications</span>
+                    <span id="pendingCount" class="badge">0</span>
+                </a>
+                <a href="#" class="menu-item" onclick="showAdminSection('all-members')">
+                    <i class="fas fa-users"></i>
+                    <span>All Members</span>
+                </a>
+                <a href="#" class="menu-item" onclick="showAdminSection('society-management')">
+                    <i class="fas fa-building"></i>
+                    <span>Society Management</span>
+                </a>
+                <a href="#" class="menu-item" onclick="showAdminSection('help-requests')">
+                    <i class="fas fa-hands-helping"></i>
+                    <span>Help Requests</span>
+                </a>
+                <a href="#" class="menu-item" onclick="showAdminSection('items')">
+                    <i class="fas fa-box"></i>
+                    <span>Items Management</span>
+                </a>
+                <a href="dashboard.html" class="menu-item">
+                    <i class="fas fa-home"></i>
+                    <span>User Dashboard</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Overview Section -->
+            <section id="overview-section" class="content-section active">
+                <div class="section-header">
+                    <h1>Admin Dashboard Overview</h1>
+                    <p>Manage your community and verify new members</p>
+                </div>
+
+                <!-- Admin Stats -->
+                <div class="stats-grid">
+                    <div class="stat-card stat-pending">
+                        <div class="stat-icon orange">
+                            <i class="fas fa-user-clock"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="totalPending">0</h3>
+                            <p>Pending Verifications</p>
+                        </div>
+                    </div>
+
+                    <div class="stat-card stat-verified">
+                        <div class="stat-icon green">
+                            <i class="fas fa-user-check"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="totalVerified">0</h3>
+                            <p>Verified Members</p>
+                        </div>
+                    </div>
+
+                    <div class="stat-card stat-rejected">
+                        <div class="stat-icon red">
+                            <i class="fas fa-user-times"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="totalRejected">0</h3>
+                            <p>Rejected</p>
+                        </div>
+                    </div>
+
+                    <div class="stat-card stat-total">
+                        <div class="stat-icon blue">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="totalMembers">0</h3>
+                            <p>Total Members</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="quick-actions">
+                    <h2>Quick Actions</h2>
+                    <div class="actions-grid">
+                        <button class="action-btn" onclick="showAdminSection('pending-verifications')">
+                            <i class="fas fa-user-check"></i>
+                            <span>Verify Members</span>
+                        </button>
+                        <button class="action-btn" onclick="showAdminSection('all-members')">
+                            <i class="fas fa-search"></i>
+                            <span>Search Members</span>
+                        </button>
+                        <button class="action-btn" onclick="showAdminSection('society-management')">
+                            <i class="fas fa-cog"></i>
+                            <span>Society Settings</span>
+                        </button>
+                        <button class="action-btn" onclick="refreshDashboard()">
+                            <i class="fas fa-sync-alt"></i>
+                            <span>Refresh Data</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Recent Activity -->
+                <div class="recent-activity">
+                    <h2>Recent Member Activities</h2>
+                    <div id="recentActivity" class="activity-list">
+                        <p class="text-muted">Loading recent activities...</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Pending Verifications Section -->
+            <section id="pending-verifications-section" class="content-section">
+                <div class="section-header">
+                    <h1>Pending Member Verifications</h1>
+                    <button class="btn btn-primary" onclick="loadPendingVerifications()">
+                        <i class="fas fa-sync-alt"></i> Refresh
+                    </button>
+                </div>
+
+                <div class="info-banner info-warning">
+                    <i class="fas fa-info-circle"></i>
+                    <p>Review and verify new member registrations. Verify genuine members, reject suspicious accounts.</p>
+                </div>
+
+                <div id="pendingVerificationsList" class="verification-list">
+                    <p class="text-muted">Loading pending verifications...</p>
+                </div>
+            </section>
+
+            <!-- All Members Section -->
+            <section id="all-members-section" class="content-section">
+                <div class="section-header">
+                    <h1>All Members</h1>
+                    <div class="search-box">
+                        <input type="text" placeholder="Search by name, email, flat..." id="memberSearchInput" onkeyup="filterMembers()">
+                        <i class="fas fa-search"></i>
+                    </div>
+                </div>
+
+                <div class="filter-tabs">
+                    <button class="filter-tab active" onclick="filterByStatus('ALL')">All</button>
+                    <button class="filter-tab" onclick="filterByStatus('VERIFIED')">Verified</button>
+                    <button class="filter-tab" onclick="filterByStatus('PENDING')">Pending</button>
+                    <button class="filter-tab" onclick="filterByStatus('REJECTED')">Rejected</button>
+                </div>
+
+                <div id="allMembersList" class="members-table">
+                    <p class="text-muted">Loading members...</p>
+                </div>
+            </section>
+
+            <!-- Society Management Section -->
+            <section id="society-management-section" class="content-section">
+                <div class="section-header">
+                    <h1>Society Management</h1>
+                </div>
+                <div id="societyManagement" class="info-card">
+                    <p class="text-muted">Loading society information...</p>
+                </div>
+            </section>
+
+            <!-- Help Requests Section -->
+            <section id="help-requests-section" class="content-section">
+                <div class="section-header">
+                    <h1>All Help Requests</h1>
+                </div>
+                <div id="adminHelpRequestsList" class="cards-grid">
+                    <p class="text-muted">Loading help requests...</p>
+                </div>
+            </section>
+
+            <!-- Items Section -->
+            <section id="items-section" class="content-section">
+                <div class="section-header">
+                    <h1>All Items</h1>
+                </div>
+                <div id="adminItemsList" class="items-list">
+                    <p class="text-muted">Loading items...</p>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Member Details Modal -->
+    <div id="memberDetailsModal" class="modal">
+        <div class="modal-content modal-large">
+            <span class="close" onclick="closeModal('memberDetailsModal')">&times;</span>
+            <h2>Member Details</h2>
+            <div id="memberDetailsContent">
+                <!-- Member details will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <script src="js/main.js"></script>
+    <script src="js/admin-dashboard.js"></script>
+</body>
+</html>

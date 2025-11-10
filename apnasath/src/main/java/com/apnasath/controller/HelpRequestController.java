@@ -51,7 +51,37 @@ public class HelpRequestController {
     public ResponseEntity<?> getAllHelpRequestsBySociety(@PathVariable Long societyId) {
         try {
             List<HelpRequest> requests = helpRequestService.getAllHelpRequestsBySociety(societyId);
-            return ResponseEntity.ok(requests);
+            
+            // Convert to response with user details
+            List<Map<String, Object>> response = requests.stream().map(req -> {
+                Map<String, Object> map = new HashMap<>();
+                map.put("id", req.getId());
+                map.put("title", req.getTitle());
+                map.put("description", req.getDescription());
+                map.put("category", req.getCategory());
+                map.put("status", req.getStatus());
+                map.put("priority", req.getPriority());
+                map.put("createdAt", req.getCreatedAt());
+                map.put("resolvedAt", req.getResolvedAt());
+                
+                // Requester details
+                if (req.getRequester() != null) {
+                    map.put("requesterEmail", req.getRequester().getEmail());
+                    map.put("requesterName", req.getRequester().getName());
+                    map.put("requesterFlat", req.getRequester().getFlatNumber());
+                }
+                
+                // Helper details
+                if (req.getHelper() != null) {
+                    map.put("helperEmail", req.getHelper().getEmail());
+                    map.put("helperName", req.getHelper().getName());
+                    map.put("helperFlat", req.getHelper().getFlatNumber());
+                }
+                
+                return map;
+            }).toList();
+            
+            return ResponseEntity.ok(response);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }

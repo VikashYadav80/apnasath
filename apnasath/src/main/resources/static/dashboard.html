@@ -51,6 +51,11 @@
                     <i class="fas fa-user"></i>
                     <span>My Profile</span>
                 </a>
+                <!-- Admin Dashboard Link (Only for Admin/Secretary) -->
+                <a href="admin-dashboard.html" class="menu-item" id="adminDashboardLink" style="display: none;">
+                    <i class="fas fa-shield-alt"></i>
+                    <span>Admin Dashboard</span>
+                </a>
             </div>
         </aside>
 
@@ -154,12 +159,18 @@
             <!-- Item Sharing Section -->
             <section id="item-sharing-section" class="content-section">
                 <div class="section-header">
-                    <h1>Item Sharing</h1>
+                    <h1>Available Items in Colony</h1>
                     <button class="btn btn-primary" onclick="showItemSharingModal()">
                         <i class="fas fa-plus"></i> Share Item
                     </button>
                 </div>
-                <div id="itemsList" class="cards-grid">
+                
+                <div class="info-banner">
+                    <i class="fas fa-info-circle"></i>
+                    <p>View available items in the community. Borrow items if you need them!</p>
+                </div>
+
+                <div id="itemsList" class="items-list">
                     <p class="text-muted">Loading shared items...</p>
                 </div>
             </section>
@@ -214,41 +225,50 @@
     <div id="helpRequestModal" class="modal">
         <div class="modal-content">
             <span class="close" onclick="closeModal('helpRequestModal')">&times;</span>
-            <h2>Request Help</h2>
-            <p class="modal-subtitle">Apne neighbors se help request karo</p>
+            <h2>🙋 Request Help</h2>
+            <p class="modal-subtitle">Request help from your neighbors in the community</p>
             
             <form id="helpRequestForm" onsubmit="submitHelpRequest(event)">
                 <div class="form-group">
-                    <label>Help Type</label>
-                    <select id="helpType" required>
-                        <option value="">Select type</option>
-                        <option value="electrician">Electrician</option>
-                        <option value="plumber">Plumber</option>
-                        <option value="carpenter">Carpenter</option>
-                        <option value="medical">Medical Help</option>
-                        <option value="transport">Transport</option>
-                        <option value="other">Other</option>
+                    <label>📝 Request Title *</label>
+                    <input type="text" id="helpTitle" required placeholder="e.g., Need Electrician, Doctor Required">
+                    <small class="text-muted">Short title that clearly states what help you need</small>
+                </div>
+
+                <div class="form-group">
+                    <label>📂 Category *</label>
+                    <select id="helpCategory" required>
+                        <option value="">Select category</option>
+                        <option value="GENERAL">🔧 General Help</option>
+                        <option value="MEDICAL">🏥 Medical Help</option>
+                        <option value="HOUSEHOLD">🏠 Household Work</option>
+                        <option value="TECHNICAL">💻 Technical Support</option>
+                        <option value="CHILD_CARE">👶 Child Care</option>
+                        <option value="ELDERLY_CARE">👴 Elderly Care</option>
+                        <option value="EMERGENCY">🚨 Emergency</option>
+                        <option value="OTHER">📌 Other</option>
                     </select>
                 </div>
                 
                 <div class="form-group">
-                    <label>Description</label>
-                    <textarea id="helpDescription" rows="4" required placeholder="Describe your requirement..."></textarea>
+                    <label>📄 Detailed Description *</label>
+                    <textarea id="helpDescription" rows="4" required placeholder="Provide full details - what's the problem, when do you need it, any specific requirements..."></textarea>
+                    <small class="text-muted">Example: "Light switch is broken in main bedroom, needs to be fixed today or tomorrow"</small>
                 </div>
                 
                 <div class="form-group">
-                    <label>Urgency</label>
-                    <select id="helpUrgency" required>
-                        <option value="low">Low</option>
-                        <option value="medium">Medium</option>
-                        <option value="high">High</option>
-                        <option value="emergency">Emergency</option>
+                    <label>⚡ Urgency Level *</label>
+                    <select id="helpPriority" required>
+                        <option value="LOW">🟢 Low - Whenever convenient</option>
+                        <option value="MEDIUM" selected>🟡 Medium - Soon would be good</option>
+                        <option value="HIGH">🟠 High - Urgent, need it quickly</option>
+                        <option value="CRITICAL">🔴 Critical - Emergency!</option>
                     </select>
                 </div>
                 
                 <div class="form-group">
                     <button type="submit" class="btn btn-primary btn-block">
-                        <i class="fas fa-paper-plane"></i> Submit Request
+                        <i class="fas fa-paper-plane"></i> Submit Help Request
                     </button>
                 </div>
             </form>
@@ -259,45 +279,64 @@
     <div id="itemSharingModal" class="modal">
         <div class="modal-content">
             <span class="close" onclick="closeModal('itemSharingModal')">&times;</span>
-            <h2>Share Item</h2>
-            <p class="modal-subtitle">Apna item neighbors ke saath share karo</p>
+            <h2>Sell Your Item</h2>
+            <p class="modal-subtitle">List your item for sale in the community</p>
             
             <form id="itemSharingForm" onsubmit="submitItemSharing(event)">
                 <div class="form-group">
-                    <label>Item Name</label>
-                    <input type="text" id="itemName" required placeholder="e.g., Drill Machine">
+                    <label>Item Name *</label>
+                    <input type="text" id="itemName" required placeholder="What are you selling? (e.g., Sofa Set, Refrigerator, Bike)">
                 </div>
                 
                 <div class="form-group">
-                    <label>Category</label>
+                    <label>Category *</label>
                     <select id="itemCategory" required>
                         <option value="">Select category</option>
-                        <option value="tools">Tools</option>
-                        <option value="books">Books</option>
-                        <option value="kitchen">Kitchen Items</option>
-                        <option value="sports">Sports Equipment</option>
-                        <option value="electronics">Electronics</option>
-                        <option value="other">Other</option>
+                        <option value="TOOLS">Tools</option>
+                        <option value="BOOKS">Books</option>
+                        <option value="KITCHEN">Kitchen Items</option>
+                        <option value="SPORTS">Sports Equipment</option>
+                        <option value="ELECTRONICS">Electronics</option>
+                        <option value="FURNITURE">Furniture</option>
+                        <option value="TOYS">Toys</option>
+                        <option value="PARTY_SUPPLIES">Party Supplies</option>
+                        <option value="OTHER">Other</option>
                     </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Condition *</label>
+                    <select id="itemCondition" required>
+                        <option value="">Select condition</option>
+                        <option value="NEW">Brand New</option>
+                        <option value="LIKE_NEW">Like New</option>
+                        <option value="GOOD">Good Condition</option>
+                        <option value="FAIR">Fair</option>
+                        <option value="USED">Used</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Price (₹) *</label>
+                    <input type="number" id="itemPrice" required placeholder="How much are you selling for?" min="0" step="0.01">
+                    <small class="text-muted">Enter your expected price</small>
+                </div>
+
+                <div class="form-group">
+                    <label>Contact Number *</label>
+                    <input type="tel" id="contactNumber" required placeholder="Your mobile number" pattern="[0-9]{10}">
+                    <small class="text-muted">So buyers can contact you</small>
                 </div>
                 
                 <div class="form-group">
-                    <label>Description</label>
-                    <textarea id="itemDescription" rows="3" placeholder="Item ki details..."></textarea>
-                </div>
-                
-                <div class="form-group">
-                    <label>Availability</label>
-                    <select id="itemAvailability" required>
-                        <option value="available">Available Now</option>
-                        <option value="in-use">Currently In Use</option>
-                        <option value="not-available">Not Available</option>
-                    </select>
+                    <label>Description *</label>
+                    <textarea id="itemDescription" rows="4" required placeholder="Full item details, features, any defects should be mentioned..."></textarea>
+                    <small class="text-muted">Example: "1 year old, bill available, warranty remaining, no scratches" etc.</small>
                 </div>
                 
                 <div class="form-group">
                     <button type="submit" class="btn btn-primary btn-block">
-                        <i class="fas fa-share"></i> Share Item
+                        <i class="fas fa-tag"></i> List Item
                     </button>
                 </div>
             </form>

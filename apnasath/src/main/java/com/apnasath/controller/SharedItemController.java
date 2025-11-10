@@ -51,7 +51,41 @@ public class SharedItemController {
     public ResponseEntity<?> getAllItemsBySociety(@PathVariable Long societyId) {
         try {
             List<SharedItem> items = sharedItemService.getAllItemsBySociety(societyId);
-            return ResponseEntity.ok(items);
+            
+            // Convert to response with user details
+            List<Map<String, Object>> response = items.stream().map(item -> {
+                Map<String, Object> map = new HashMap<>();
+                map.put("id", item.getId());
+                map.put("itemName", item.getItemName());
+                map.put("description", item.getDescription());
+                map.put("category", item.getCategory());
+                map.put("condition", item.getCondition());
+                map.put("price", item.getPrice());
+                map.put("contactNumber", item.getContactNumber());
+                map.put("isForSale", item.getIsForSale());
+                map.put("status", item.getStatus());
+                map.put("createdAt", item.getCreatedAt());
+                map.put("borrowedAt", item.getBorrowedAt());
+                map.put("returnedAt", item.getReturnedAt());
+                
+                // Owner details
+                if (item.getOwner() != null) {
+                    map.put("ownerEmail", item.getOwner().getEmail());
+                    map.put("ownerName", item.getOwner().getName());
+                    map.put("ownerFlat", item.getOwner().getFlatNumber());
+                }
+                
+                // Borrower details
+                if (item.getBorrower() != null) {
+                    map.put("borrowerEmail", item.getBorrower().getEmail());
+                    map.put("borrowerName", item.getBorrower().getName());
+                    map.put("borrowerFlat", item.getBorrower().getFlatNumber());
+                }
+                
+                return map;
+            }).toList();
+            
+            return ResponseEntity.ok(response);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
@@ -99,6 +133,44 @@ public class SharedItemController {
             String userEmail = authentication.getName();
             SharedItem item = sharedItemService.returnItem(itemId, userEmail);
             return ResponseEntity.ok(item);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @PutMapping("/{itemId}")
+    public ResponseEntity<?> updateSharedItem(
+            @PathVariable Long itemId,
+            @Valid @RequestBody SharedItemDTO dto,
+            Authentication authentication) {
+        try {
+            String userEmail = authentication.getName();
+            SharedItem item = sharedItemService.updateSharedItem(itemId, dto, userEmail);
+
+            Map<String, Object> response = new HashMap<>();
+            response.put("id", item.getId());
+            response.put("itemName", item.getItemName());
+            response.put("description", item.getDescription());
+            response.put("category", item.getCategory());
+            response.put("status", item.getStatus());
+            response.put("availableFrom", item.getAvailableFrom());
+            response.put("availableUntil", item.getAvailableUntil());
+            response.put("updatedAt", item.getUpdatedAt());
+
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @DeleteMapping("/{itemId}")
+    public ResponseEntity<?> deleteSharedItem(
+            @PathVariable Long itemId,
+            Authentication authentication) {
+        try {
+            String userEmail = authentication.getName();
+            sharedItemService.deleteSharedItem(itemId, userEmail);
+            return ResponseEntity.ok(Map.of("message", "Item deleted successfully"));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }

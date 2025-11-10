@@ -130,6 +130,18 @@ async function apiCall(endpoint, method = 'GET', data = null) {
     try {
         const response = await fetch(`${API_BASE_URL}${endpoint}`, options);
         
+        // Handle authentication errors
+        if (response.status === 401 || response.status === 403) {
+            console.error('Authentication failed - possibly expired token');
+            localStorage.removeItem(STORAGE_KEYS.TOKEN);
+            localStorage.removeItem(STORAGE_KEYS.USER);
+            showAlert('Session expired. Please login again.', 'error');
+            setTimeout(() => {
+                window.location.href = 'index.html';
+            }, 2000);
+            throw new Error('Authentication failed');
+        }
+        
         // Check if response has content
         const contentType = response.headers.get('content-type');
         let responseData = null;

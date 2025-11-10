@@ -20,9 +20,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Update user name
     document.getElementById('userName').textContent = currentUser.name;
     
-    // Load dashboard data
+    // Show admin dashboard link for admin/secretary
+    if (currentUser.role === 'ADMIN' || currentUser.role === 'SECRETARY') {
+        const adminLink = document.getElementById('adminDashboardLink');
+        if (adminLink) {
+            adminLink.style.display = 'flex';
+        }
+    }
+    
+    // Load all dashboard data
     await loadDashboardData();
     await loadSocietyInfo();
+    await loadProfileInfo();
     await loadMembers();
     
     // Show verification status message
@@ -48,6 +57,15 @@ function showSection(sectionName) {
     
     // Add active to clicked menu item
     event.currentTarget.classList.add('active');
+    
+    // Load section-specific data
+    if (sectionName === 'society') {
+        loadSocietyInfo();
+    } else if (sectionName === 'profile') {
+        loadProfileInfo();
+    } else if (sectionName === 'members') {
+        loadMembers();
+    }
 }
 
 // Load Dashboard Data
@@ -148,13 +166,35 @@ function getTimeAgo(dateString) {
 // Load Society Info
 async function loadSocietyInfo() {
     try {
-        if (!currentUser.societyId) return;
+        console.log('Loading society info for societyId:', currentUser.societyId);
         
-        // Fetch society details
+        if (!currentUser.societyId) {
+            console.error('No society ID found for current user');
+            document.getElementById('societyInfo').innerHTML = `
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <p>No society associated with your account. Please contact admin.</p>
+                </div>
+            `;
+            return;
+        }
+        
+        console.log('Fetching society data from API...');
         const society = await apiCall(`/society/${currentUser.societyId}`, 'GET');
+        console.log('Society data received:', society);
+        
+        if (!society) {
+            throw new Error('No society data received from server');
+        }
+        
         societyData = society;
         
         const societyInfo = document.getElementById('societyInfo');
+        if (!societyInfo) {
+            console.error('Society info element not found');
+            return;
+        }
+        
         societyInfo.innerHTML = `
             <div class="info-row">
                 <div class="info-label">Society Name:</div>
@@ -185,8 +225,16 @@ async function loadSocietyInfo() {
                 <div class="info-value">${society.registrationCode}</div>
             </div>
         `;
-        
-        // Load profile
+    } catch (error) {
+        console.error('Error loading society info:', error);
+        showAlert('Failed to load society information: ' + (error.message || 'Unknown error'), 'error');
+    }
+}
+
+// Load Profile Info
+async function loadProfileInfo() {
+    try {
+        // Load profile from currentUser
         const profileInfo = document.getElementById('profileInfo');
         profileInfo.innerHTML = `
             <h2>${currentUser.name}</h2>
@@ -205,28 +253,28 @@ async function loadSocietyInfo() {
             </div>
             <div class="info-row">
                 <div class="info-label">Phone:</div>
-                <div class="info-value">${currentUser.phone}</div>
+                <div class="info-value">${currentUser.phone || 'N/A'}</div>
             </div>
             <div class="info-row">
                 <div class="info-label">Flat Number:</div>
-                <div class="info-value">${currentUser.flatNumber}</div>
+                <div class="info-value">${currentUser.flatNumber || 'N/A'}</div>
             </div>
             <div class="info-row">
                 <div class="info-label">Role:</div>
-                <div class="info-value">${currentUser.role}</div>
+                <div class="info-value">${currentUser.role || 'MEMBER'}</div>
             </div>
             <div class="info-row">
                 <div class="info-label">Verification Status:</div>
                 <div class="info-value">
                     <span class="badge ${currentUser.verificationStatus === 'VERIFIED' ? 'badge-available' : 'badge-medium'}">
-                        ${currentUser.verificationStatus}
+                        ${currentUser.verificationStatus || 'PENDING'}
                     </span>
                 </div>
             </div>
         `;
     } catch (error) {
-        console.error('Error loading society info:', error);
-        showAlert('Failed to load society information', 'error');
+        console.error('Error loading profile info:', error);
+        showAlert('Failed to load profile information', 'error');
     }
 }
 
@@ -282,10 +330,10 @@ async function submitHelpRequest(event) {
     
     const button = event.target.querySelector('button[type="submit"]');
     const helpData = {
-        title: document.getElementById('helpType').value,
-        description: document.getElementById('helpDescription').value,
-        category: document.getElementById('helpType').value.toUpperCase().replace(/\s+/g, '_'),
-        priority: document.getElementById('helpUrgency').value.toUpperCase()
+        title: document.getElementById('helpTitle').value.trim(),
+        description: document.getElementById('helpDescription').value.trim(),
+        category: document.getElementById('helpCategory').value,
+        priority: document.getElementById('helpPriority').value
     };
     
     try {
@@ -293,7 +341,7 @@ async function submitHelpRequest(event) {
         
         const result = await apiCall('/help-requests', 'POST', helpData);
         
-        showAlert('Help request submitted successfully!', 'success');
+        showAlert('✅ Help request submitted successfully! Community members can now see it.', 'success');
         closeModal('helpRequestModal');
         event.target.reset();
         
@@ -312,14 +360,15 @@ async function submitItemSharing(event) {
     event.preventDefault();
     
     const button = event.target.querySelector('button[type="submit"]');
+    
     const itemData = {
-        itemName: document.getElementById('itemName').value,
-        category: document.getElementById('itemCategory').value.toUpperCase().replace(/\s+/g, '_'),
-        description: document.getElementById('itemDescription').value,
-        availableFrom: new Date().toISOString(),
-        availableUntil: document.getElementById('itemAvailability').value ? 
-                        new Date(Date.now() + parseInt(document.getElementById('itemAvailability').value) * 24 * 60 * 60 * 1000).toISOString() : 
-                        null
+        itemName: document.getElementById('itemName').value.trim(),
+        category: document.getElementById('itemCategory').value,
+        description: document.getElementById('itemDescription').value.trim(),
+        condition: document.getElementById('itemCondition').value,
+        price: parseFloat(document.getElementById('itemPrice').value),
+        contactNumber: document.getElementById('contactNumber').value.trim(),
+        isForSale: true
     };
     
     try {
@@ -327,7 +376,7 @@ async function submitItemSharing(event) {
         
         const result = await apiCall('/shared-items', 'POST', itemData);
         
-        showAlert('Item shared successfully!', 'success');
+        showAlert('Item successfully listed for sale! ✅', 'success');
         closeModal('itemSharingModal');
         event.target.reset();
         
@@ -335,7 +384,7 @@ async function submitItemSharing(event) {
         await loadDashboardData();
         
     } catch (error) {
-        showAlert(error.message || 'Failed to share item', 'error');
+        showAlert(error.message || 'Failed to list item', 'error');
     } finally {
         setLoading(button, false);
     }
@@ -352,25 +401,148 @@ async function loadHelpRequests() {
         if (!helpRequestsList) return;
         
         if (requests && requests.length > 0) {
-            helpRequestsList.innerHTML = requests.map(req => `
-                <div class="help-card">
-                    <div class="help-header">
-                        <h4>${req.title}</h4>
-                        <span class="badge badge-${req.priority.toLowerCase()}">${req.priority}</span>
+            helpRequestsList.innerHTML = requests.map(req => {
+                // Priority badge color
+                let priorityColor = '#28a745'; // LOW - green
+                let priorityIcon = '🟢';
+                if (req.priority === 'MEDIUM') {
+                    priorityColor = '#ffc107';
+                    priorityIcon = '🟡';
+                } else if (req.priority === 'HIGH') {
+                    priorityColor = '#fd7e14';
+                    priorityIcon = '🟠';
+                } else if (req.priority === 'CRITICAL') {
+                    priorityColor = '#dc3545';
+                    priorityIcon = '🔴';
+                }
+                
+                // Status badge
+                let statusBadge = '';
+                let statusClass = 'status-open';
+                if (req.status === 'OPEN') {
+                    statusBadge = '<span class="status-badge status-open">🔵 Help Needed</span>';
+                } else if (req.status === 'IN_PROGRESS') {
+                    statusBadge = '<span class="status-badge status-progress">🟡 Someone Helping</span>';
+                    statusClass = 'status-progress';
+                } else if (req.status === 'RESOLVED') {
+                    statusBadge = '<span class="status-badge status-resolved">✅ Resolved</span>';
+                    statusClass = 'status-resolved';
+                }
+                
+                // Check if current user is requester
+                const isRequester = req.requesterEmail === currentUser.email;
+                
+                // Check if current user is helper
+                const isHelper = req.helperEmail === currentUser.email;
+                
+                // Category icon
+                const categoryIcons = {
+                    'GENERAL': '🔧',
+                    'MEDICAL': '🏥',
+                    'HOUSEHOLD': '🏠',
+                    'TECHNICAL': '💻',
+                    'CHILD_CARE': '👶',
+                    'ELDERLY_CARE': '👴',
+                    'EMERGENCY': '🚨',
+                    'OTHER': '📌'
+                };
+                const categoryIcon = categoryIcons[req.category] || '📌';
+                
+                // Action buttons based on status and user
+                let actionButtons = '';
+                
+                if (req.status === 'OPEN' && !isRequester) {
+                    // If open and current user is not the requester
+                    actionButtons = `
+                        <button class="btn-help" onclick="acceptHelpRequest(${req.id})">
+                            <i class="fas fa-hand-holding-heart"></i> I Can Help!
+                        </button>
+                    `;
+                } else if (req.status === 'IN_PROGRESS' && (isRequester || isHelper)) {
+                    // If in progress and current user is requester or helper
+                    actionButtons = `
+                        <button class="btn-resolve" onclick="resolveHelpRequest(${req.id})">
+                            <i class="fas fa-check-circle"></i> Mark as Resolved
+                        </button>
+                    `;
+                } else if (req.status === 'OPEN' && isRequester) {
+                    actionButtons = `
+                        <button class="btn-disabled" disabled>
+                            <i class="fas fa-hourglass-half"></i> Waiting for Help...
+                        </button>
+                    `;
+                }
+                
+                return `
+                    <div class="help-card ${statusClass}">
+                        <div class="help-header">
+                            <div class="help-title-section">
+                                <h3>${categoryIcon} ${req.title}</h3>
+                                <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem;">
+                                    <span class="priority-badge" style="background: ${priorityColor}">
+                                        ${priorityIcon} ${req.priority}
+                                    </span>
+                                    ${statusBadge}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="help-description">
+                            ${req.description}
+                        </div>
+                        
+                        <div class="help-requester-info">
+                            <div class="requester-header">
+                                <i class="fas fa-user"></i>
+                                <strong>Requested By:</strong>
+                            </div>
+                            <div class="requester-details">
+                                <span><i class="fas fa-user-circle"></i> ${req.requesterName}</span>
+                                <span><i class="fas fa-home"></i> ${req.requesterFlat || 'N/A'}</span>
+                                <span><i class="fas fa-clock"></i> ${getTimeAgo(req.createdAt)}</span>
+                            </div>
+                        </div>
+                        
+                        ${req.helperName ? `
+                            <div class="helper-info">
+                                <i class="fas fa-hands-helping"></i>
+                                <span><strong>Helper:</strong> ${req.helperName} (${req.helperFlat || 'N/A'})</span>
+                            </div>
+                        ` : ''}
+                        
+                        ${req.resolvedAt ? `
+                            <div class="resolved-info">
+                                <i class="fas fa-check-circle"></i>
+                                <span><strong>Resolved:</strong> ${getTimeAgo(req.resolvedAt)}</span>
+                            </div>
+                        ` : ''}
+                        
+                        <div class="help-actions">
+                            ${actionButtons}
+                        </div>
                     </div>
-                    <p>${req.description}</p>
-                    <div class="help-footer">
-                        <span><i class="fas fa-tag"></i> ${req.category}</span>
-                        <span><i class="fas fa-clock"></i> ${getTimeAgo(req.createdAt)}</span>
-                        <span class="status-${req.status.toLowerCase()}">${req.status}</span>
-                    </div>
-                </div>
-            `).join('');
+                `;
+            }).join('');
         } else {
-            helpRequestsList.innerHTML = '<p style="text-align:center;color:#666;padding:20px;">No help requests found</p>';
+            helpRequestsList.innerHTML = `
+                <div style="grid-column: 1/-1; text-align: center; padding: 3rem;">
+                    <i class="fas fa-hands-helping" style="font-size: 4rem; color: #ccc; margin-bottom: 1rem;"></i>
+                    <p style="color: #666; font-size: 1.1rem;">No help requests yet!</p>
+                    <p style="color: #999;">Be the first to request help 😊</p>
+                </div>
+            `;
         }
     } catch (error) {
         console.error('Error loading help requests:', error);
+        const helpRequestsList = document.getElementById('helpRequestsList');
+        if (helpRequestsList) {
+            helpRequestsList.innerHTML = `
+                <div style="grid-column: 1/-1; text-align: center; padding: 2rem; color: #dc3545;">
+                    <i class="fas fa-exclamation-triangle" style="font-size: 3rem; margin-bottom: 1rem;"></i>
+                    <p>Error loading help requests. Please refresh the page.</p>
+                </div>
+            `;
+        }
     }
 }
 
@@ -379,33 +551,171 @@ async function loadSharedItems() {
     try {
         if (!currentUser.societyId) return;
         
-        const items = await apiCall(`/shared-items/society/${currentUser.societyId}/available`, 'GET');
+        // Load all society items (available + sold)
+        const items = await apiCall(`/shared-items/society/${currentUser.societyId}`, 'GET');
         
-        const itemsList = document.getElementById('sharedItemsList');
+        const itemsList = document.getElementById('itemsList');
         if (!itemsList) return;
         
         if (items && items.length > 0) {
-            itemsList.innerHTML = items.map(item => `
-                <div class="item-card">
-                    <div class="item-icon">
-                        <i class="fas fa-box"></i>
-                    </div>
-                    <div class="item-details">
-                        <h4>${item.itemName}</h4>
-                        <p>${item.description || 'No description'}</p>
-                        <div class="item-meta">
-                            <span><i class="fas fa-tag"></i> ${item.category}</span>
-                            <span class="badge badge-available">${item.status}</span>
+            itemsList.innerHTML = items.map(item => {
+                // Determine status badge
+                let statusClass = 'status-available';
+                let statusText = '🟢 Available for Sale';
+                
+                if (item.status === 'BORROWED') {
+                    statusClass = 'status-borrowed';
+                    statusText = '🔴 Sold Out';
+                }
+                
+                // Check if current user is owner
+                const isOwner = item.ownerEmail === currentUser.email;
+                
+                // Condition badge
+                const conditionBadge = item.condition ? `
+                    <span class="condition-badge">${getConditionText(item.condition)}</span>
+                ` : '';
+                
+                // Decide action buttons
+                let actionButtons = '';
+                
+                if (isOwner) {
+                    // If owner
+                    if (item.status === 'AVAILABLE') {
+                        actionButtons = `
+                            <button class="btn-delete" onclick="deleteItem(${item.id})">
+                                <i class="fas fa-trash"></i> Remove Listing
+                            </button>
+                        `;
+                    } else {
+                        actionButtons = `
+                            <button class="btn-disabled" disabled>
+                                <i class="fas fa-check-circle"></i> Sold
+                            </button>
+                        `;
+                    }
+                } else if (item.status === 'AVAILABLE') {
+                    // If available, show contact button
+                    actionButtons = `
+                        <button class="btn-contact" onclick="contactSeller('${item.contactNumber}', '${item.ownerName}')">
+                            <i class="fas fa-phone"></i> Contact Seller
+                        </button>
+                        <button class="btn-borrow" onclick="markAsSold(${item.id})">
+                            <i class="fas fa-shopping-cart"></i> Mark as Bought
+                        </button>
+                    `;
+                } else {
+                    // Already sold
+                    actionButtons = `
+                        <button class="btn-disabled" disabled>
+                            <i class="fas fa-times"></i> Sold Out
+                        </button>
+                    `;
+                }
+                
+                return `
+                    <div class="item-card">
+                        <div class="item-header">
+                            <div class="item-title">
+                                <h3><i class="fas fa-tag"></i> ${item.itemName}</h3>
+                                <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem;">
+                                    <span class="item-category">${item.category || 'General'}</span>
+                                    ${conditionBadge}
+                                </div>
+                            </div>
+                            <div class="item-status ${statusClass}">
+                                ${statusText}
+                            </div>
+                        </div>
+                        
+                        <div class="item-price">
+                            <i class="fas fa-rupee-sign"></i>
+                            <span class="price-amount">${item.price ? item.price.toLocaleString('en-IN') : 'N/A'}</span>
+                        </div>
+                        
+                        <div class="item-description">
+                            ${item.description || 'No description provided'}
+                        </div>
+                        
+                        <div class="seller-info">
+                            <div class="seller-header">
+                                <i class="fas fa-user-circle"></i>
+                                <strong>Seller Details</strong>
+                            </div>
+                            <div class="seller-details">
+                                <div class="seller-row">
+                                    <i class="fas fa-user"></i>
+                                    <span>${item.ownerName}</span>
+                                </div>
+                                <div class="seller-row">
+                                    <i class="fas fa-home"></i>
+                                    <span>${item.ownerFlat || 'N/A'}</span>
+                                </div>
+                                ${item.contactNumber ? `
+                                    <div class="seller-row">
+                                        <i class="fas fa-phone"></i>
+                                        <span>${item.contactNumber}</span>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                        
+                        <div class="item-actions">
+                            ${actionButtons}
                         </div>
                     </div>
-                </div>
-            `).join('');
+                `;
+            }).join('');
         } else {
-            itemsList.innerHTML = '<p style="text-align:center;color:#666;padding:20px;">No items shared yet</p>';
+            itemsList.innerHTML = `
+                <div style="grid-column: 1/-1; text-align: center; padding: 3rem;">
+                    <i class="fas fa-box-open" style="font-size: 4rem; color: #ccc; margin-bottom: 1rem;"></i>
+                    <p style="color: #666; font-size: 1.1rem;">No items listed yet!</p>
+                    <p style="color: #999;">Be the first to list an item 😊</p>
+                </div>
+            `;
         }
     } catch (error) {
         console.error('Error loading shared items:', error);
+        const itemsList = document.getElementById('itemsList');
+        if (itemsList) {
+            itemsList.innerHTML = `
+                <div style="grid-column: 1/-1; text-align: center; padding: 2rem; color: #dc3545;">
+                    <i class="fas fa-exclamation-triangle" style="font-size: 3rem; margin-bottom: 1rem;"></i>
+                    <p>Error loading items. Please refresh the page.</p>
+                </div>
+            `;
+        }
     }
+}
+
+// Helper function for condition text
+function getConditionText(condition) {
+    const conditionMap = {
+        'NEW': '✨ Brand New',
+        'LIKE_NEW': '⭐ Like New',
+        'GOOD': '👍 Good Condition',
+        'FAIR': '👌 Fair',
+        'USED': '📦 Used'
+    };
+    return conditionMap[condition] || condition;
+}
+
+// Contact seller function
+function contactSeller(phone, sellerName) {
+    if (phone) {
+        const message = `Hi ${sellerName}, I'm interested in the item you listed on ApnaSath.`;
+        const whatsappUrl = `https://wa.me/91${phone}?text=${encodeURIComponent(message)}`;
+        window.open(whatsappUrl, '_blank');
+    } else {
+        showAlert('Contact number not available', 'error');
+    }
+}
+
+// Mark as sold (same as borrow)
+async function markAsSold(itemId) {
+    if (!confirm('Are you sure you want to mark this item as bought?')) return;
+    await borrowItem(itemId);
 }
 
 // Member Search
@@ -424,3 +734,79 @@ document.getElementById('memberSearch')?.addEventListener('input', (e) => {
         }
     });
 });
+
+// Borrow Item Function
+async function borrowItem(itemId) {
+    try {
+        const confirmation = confirm('Do you want to borrow this item?');
+        if (!confirmation) return;
+        
+        await apiCall(`/shared-items/${itemId}/borrow`, 'POST');
+        showAlert('Item successfully borrowed! Owner will be notified.', 'success');
+        await loadSharedItems(); // Refresh list
+    } catch (error) {
+        console.error('Error borrowing item:', error);
+        showAlert('Failed to borrow item. Please try again.', 'error');
+    }
+}
+
+// Return Item Function
+async function returnItem(itemId) {
+    try {
+        const confirmation = confirm('Are you returning this item?');
+        if (!confirmation) return;
+        
+        await apiCall(`/shared-items/${itemId}/return`, 'POST');
+        showAlert('Item successfully returned! Thank you for returning on time.', 'success');
+        await loadSharedItems(); // Refresh list
+    } catch (error) {
+        console.error('Error returning item:', error);
+        showAlert('Failed to return item. Please try again.', 'error');
+    }
+}
+
+// Delete Item Function
+async function deleteItem(itemId) {
+    try {
+        const confirmation = confirm('Are you sure you want to delete this item? This action cannot be undone!');
+        if (!confirmation) return;
+        
+        await apiCall(`/shared-items/${itemId}`, 'DELETE');
+        showAlert('Item successfully deleted!', 'success');
+        await loadSharedItems(); // Refresh list
+    } catch (error) {
+        console.error('Error deleting item:', error);
+        showAlert('Failed to delete item. ' + (error.message || 'Please try again.'), 'error');
+    }
+}
+
+// Accept Help Request Function
+async function acceptHelpRequest(requestId) {
+    try {
+        const confirmation = confirm('Do you want to help with this request? Your name will be shown to the requester.');
+        if (!confirmation) return;
+        
+        await apiCall(`/help-requests/${requestId}/accept`, 'POST');
+        showAlert('✅ Thank you for helping! The requester has been notified.', 'success');
+        await loadHelpRequests(); // Refresh list
+    } catch (error) {
+        console.error('Error accepting help request:', error);
+        showAlert('Failed to accept help request. ' + (error.message || 'Please try again.'), 'error');
+    }
+}
+
+// Resolve Help Request Function
+async function resolveHelpRequest(requestId) {
+    try {
+        const confirmation = confirm('Has this help request been resolved?');
+        if (!confirmation) return;
+        
+        await apiCall(`/help-requests/${requestId}/resolve`, 'POST');
+        showAlert('✅ Help request resolved! Thank you for helping each other! 🙏', 'success');
+        await loadHelpRequests(); // Refresh list
+    } catch (error) {
+        console.error('Error resolving help request:', error);
+        showAlert('Failed to resolve help request. ' + (error.message || 'Please try again.'), 'error');
+    }
+}
+

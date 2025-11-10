@@ -1,10 +1,9 @@
 package com.apnasath.dto;
 
 import com.apnasath.model.SharedItem.ItemCategory;
+import com.apnasath.model.SharedItem.ItemCondition;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-
-import java.time.LocalDateTime;
 
 public class SharedItemDTO {
 
@@ -16,9 +15,13 @@ public class SharedItemDTO {
     @NotNull(message = "Category is required")
     private ItemCategory category;
 
-    private LocalDateTime availableFrom;
+    private ItemCondition condition;
 
-    private LocalDateTime availableUntil;
+    private Double price;
+
+    private String contactNumber;
+
+    private Boolean isForSale = true;
 
     // Constructors
     public SharedItemDTO() {
@@ -49,19 +52,35 @@ public class SharedItemDTO {
         this.category = category;
     }
 
-    public LocalDateTime getAvailableFrom() {
-        return availableFrom;
+    public ItemCondition getCondition() {
+        return condition;
     }
 
-    public void setAvailableFrom(LocalDateTime availableFrom) {
-        this.availableFrom = availableFrom;
+    public void setCondition(ItemCondition condition) {
+        this.condition = condition;
     }
 
-    public LocalDateTime getAvailableUntil() {
-        return availableUntil;
+    public Double getPrice() {
+        return price;
     }
 
-    public void setAvailableUntil(LocalDateTime availableUntil) {
-        this.availableUntil = availableUntil;
+    public void setPrice(Double price) {
+        this.price = price;
+    }
+
+    public String getContactNumber() {
+        return contactNumber;
+    }
+
+    public void setContactNumber(String contactNumber) {
+        this.contactNumber = contactNumber;
+    }
+
+    public Boolean getIsForSale() {
+        return isForSale;
+    }
+
+    public void setIsForSale(Boolean isForSale) {
+        this.isForSale = isForSale;
     }
 }

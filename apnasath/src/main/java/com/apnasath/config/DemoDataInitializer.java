@@ -46,26 +46,70 @@ public class DemoDataInitializer {
                 System.out.println("✅ Demo society created: " + savedSociety.getName());
                 System.out.println("   Registration Code: DEMO123");
 
-                // Create demo user
+                // Create demo admin user
                 if (!userRepository.existsByEmail("demo@test.com")) {
-                    System.out.println("👤 Creating demo user...");
+                    System.out.println("👤 Creating demo admin user...");
                     
-                    User demoUser = new User();
-                    demoUser.setName("Demo User");
-                    demoUser.setEmail("demo@test.com");
-                    demoUser.setPhone("9876543210");
-                    demoUser.setPassword(passwordEncoder.encode("demo123"));
-                    demoUser.setFlatNumber("A-101");
-                    demoUser.setSociety(savedSociety);
-                    demoUser.setRole(User.UserRole.MEMBER);
-                    demoUser.setVerificationStatus(User.VerificationStatus.VERIFIED);
-                    demoUser.setIsActive(true);
+                    User demoAdmin = new User();
+                    demoAdmin.setName("Demo Admin");
+                    demoAdmin.setEmail("demo@test.com");
+                    demoAdmin.setPhone("9876543210");
+                    demoAdmin.setPassword(passwordEncoder.encode("demo123"));
+                    demoAdmin.setFlatNumber("A-101");
+                    demoAdmin.setSociety(savedSociety);
+                    demoAdmin.setRole(User.UserRole.ADMIN);
+                    demoAdmin.setVerificationStatus(User.VerificationStatus.VERIFIED);
+                    demoAdmin.setIsActive(true);
                     
-                    User savedUser = userRepository.save(demoUser);
-                    System.out.println("✅ Demo user created:");
+                    User savedAdmin = userRepository.save(demoAdmin);
+                    System.out.println("✅ Demo admin created:");
                     System.out.println("   Email: demo@test.com");
                     System.out.println("   Password: demo123");
+                    System.out.println("   Role: ADMIN");
                     System.out.println("   Flat: A-101");
+                }
+                
+                // Create demo regular member
+                if (!userRepository.existsByEmail("member@test.com")) {
+                    System.out.println("👤 Creating demo member user...");
+                    
+                    User demoMember = new User();
+                    demoMember.setName("Demo Member");
+                    demoMember.setEmail("member@test.com");
+                    demoMember.setPhone("9876543211");
+                    demoMember.setPassword(passwordEncoder.encode("member123"));
+                    demoMember.setFlatNumber("B-202");
+                    demoMember.setSociety(savedSociety);
+                    demoMember.setRole(User.UserRole.MEMBER);
+                    demoMember.setVerificationStatus(User.VerificationStatus.VERIFIED);
+                    demoMember.setIsActive(true);
+                    
+                    User savedMember = userRepository.save(demoMember);
+                    System.out.println("✅ Demo member created:");
+                    System.out.println("   Email: member@test.com");
+                    System.out.println("   Password: member123");
+                    System.out.println("   Role: MEMBER");
+                }
+                
+                // Create pending member for testing verification
+                if (!userRepository.existsByEmail("pending@test.com")) {
+                    System.out.println("👤 Creating pending member for testing...");
+                    
+                    User pendingMember = new User();
+                    pendingMember.setName("Pending User");
+                    pendingMember.setEmail("pending@test.com");
+                    pendingMember.setPhone("9876543212");
+                    pendingMember.setPassword(passwordEncoder.encode("pending123"));
+                    pendingMember.setFlatNumber("C-303");
+                    pendingMember.setSociety(savedSociety);
+                    pendingMember.setRole(User.UserRole.MEMBER);
+                    pendingMember.setVerificationStatus(User.VerificationStatus.PENDING);
+                    pendingMember.setIsActive(true);
+                    
+                    User savedPending = userRepository.save(pendingMember);
+                    System.out.println("✅ Pending member created:");
+                    System.out.println("   Email: pending@test.com");
+                    System.out.println("   Status: PENDING (for admin verification testing)");
                 }
             } else {
                 System.out.println("✅ Demo data already exists");

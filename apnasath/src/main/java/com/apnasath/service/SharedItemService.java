@@ -31,9 +31,11 @@ public class SharedItemService {
         item.setItemName(dto.getItemName());
         item.setDescription(dto.getDescription());
         item.setCategory(dto.getCategory());
+        item.setCondition(dto.getCondition());
+        item.setPrice(dto.getPrice());
+        item.setContactNumber(dto.getContactNumber());
+        item.setIsForSale(dto.getIsForSale() != null ? dto.getIsForSale() : true);
         item.setStatus(ItemStatus.AVAILABLE);
-        item.setAvailableFrom(dto.getAvailableFrom());
-        item.setAvailableUntil(dto.getAvailableUntil());
         item.setOwner(owner);
         item.setSociety(owner.getSociety());
 
@@ -100,5 +102,65 @@ public class SharedItemService {
 
     public Long getAvailableItemsCount(Long societyId) {
         return sharedItemRepository.countBySocietyIdAndStatus(societyId, ItemStatus.AVAILABLE);
+    }
+
+    @Transactional
+    public SharedItem updateSharedItem(Long itemId, SharedItemDTO dto, String userEmail) {
+        SharedItem item = sharedItemRepository.findById(itemId)
+                .orElseThrow(() -> new RuntimeException("Item not found"));
+
+        User user = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        // Only owner can update
+        if (!item.getOwner().getId().equals(user.getId())) {
+            throw new RuntimeException("Only owner can update the item");
+        }
+
+        // Update fields
+        if (dto.getItemName() != null) {
+            item.setItemName(dto.getItemName());
+        }
+        if (dto.getDescription() != null) {
+            item.setDescription(dto.getDescription());
+        }
+        if (dto.getCategory() != null) {
+            item.setCategory(dto.getCategory());
+        }
+        if (dto.getCondition() != null) {
+            item.setCondition(dto.getCondition());
+        }
+        if (dto.getPrice() != null) {
+            item.setPrice(dto.getPrice());
+        }
+        if (dto.getContactNumber() != null) {
+            item.setContactNumber(dto.getContactNumber());
+        }
+        if (dto.getIsForSale() != null) {
+            item.setIsForSale(dto.getIsForSale());
+        }
+
+        return sharedItemRepository.save(item);
+    }
+
+    @Transactional
+    public void deleteSharedItem(Long itemId, String userEmail) {
+        SharedItem item = sharedItemRepository.findById(itemId)
+                .orElseThrow(() -> new RuntimeException("Item not found"));
+
+        User user = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        // Only owner can delete
+        if (!item.getOwner().getId().equals(user.getId())) {
+            throw new RuntimeException("Only owner can delete the item");
+        }
+
+        // Can't delete if item is borrowed
+        if (item.getStatus().equals(ItemStatus.BORROWED)) {
+            throw new RuntimeException("Cannot delete item that is currently borrowed");
+        }
+
+        sharedItemRepository.delete(item);
     }
 }
